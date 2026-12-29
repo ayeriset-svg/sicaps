@@ -25,7 +25,23 @@
 @if(! $stage)
     <p class="text-slate-400">Belum ada stage penilaian.</p>
 @else
-    <div class="space-y-6">
+    @php
+        // Nilai saat halaman dibuka: dasar untuk mengenali isian yang berubah & bentrok antar penilai.
+        $asal = [];
+        foreach ($teams as $t) { foreach ($stage->criteria as $c) { $asal[$t->id][$c->id] = $existing[$t->id][$c->id] ?? null; } }
+        $asalJson = old('asal', json_encode((object) $asal));
+        $asalLama = json_decode($asalJson, true) ?: [];
+    @endphp
+    <form method="POST" action="{{ route('admin.scores.store') }}" class="space-y-6" autocomplete="off"
+          x-data="{ ubah: 0, kirim: false,
+              cekUbah() {
+                  const angka = v => v === '' ? null : Number(v);
+                  this.ubah = [...this.$root.querySelectorAll('[data-komponen]')].filter(i => i.validity.badInput || angka(i.value) !== angka(i.dataset.asal)).length;
+              } }" x-init="cekUbah()" @input="cekUbah()" @submit="kirim = true"
+          @beforeunload.window="if (ubah && ! kirim) { $event.preventDefault(); $event.returnValue = '' }">
+        @csrf
+        <input type="hidden" name="stage_id" value="{{ $stage->id }}">
+        <input type="hidden" name="asal" value="{{ $asalJson }}">
         @forelse($teams as $team)
             <div class="bg-white rounded-2xl shadow-sm border border-rose-100">
                 @php $sudahDinilai = ! empty($existing[$team->id]); @endphp
@@ -38,7 +54,7 @@
                         <span class="shrink-0 rounded-full bg-emerald-100 text-emerald-700 px-2.5 py-0.5 text-xs font-medium"><x-icon name="check-mark" class="ico" /> Sudah dinilai · dapat diedit</span>
                     @endif
                 </div>
-                <form method="POST" action="{{ route('admin.scores.store') }}" class="p-5"
+                <div class="p-5"
                       x-data="{ total: {{ $stage->criteria->count() }}, terisi: 0, rata: 0, salah: false,
                           hitung() {
                               const isi = [...this.$root.querySelectorAll('[data-komponen]')].filter(i => i.value !== '' || i.validity.badInput);
@@ -47,16 +63,15 @@
                               this.salah = angka.some(n => Number.isNaN(n) || n < 0 || n > 100);
                               this.rata = this.total ? angka.reduce((a, n) => a + (n || 0), 0) / this.total : 0;
                           } }" x-init="hitung()" @input="hitung()">
-                    @csrf
-                    <input type="hidden" name="stage_id" value="{{ $stage->id }}">
-                    <input type="hidden" name="team_id" value="{{ $team->id }}">
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         @foreach($stage->criteria as $c)
+                            @php $key = "scores.{$team->id}.{$c->id}"; @endphp
                             <div class="flex items-center gap-3">
                                 <label for="nilai-{{ $team->id }}-{{ $c->id }}" class="flex-1 text-sm text-slate-600">{{ $c->name }}</label>
-                                <input id="nilai-{{ $team->id }}-{{ $c->id }}" data-komponen type="number" min="0" max="100" step="0.01" name="scores[{{ $c->id }}]"
-                                       value="{{ $existing[$team->id][$c->id] ?? '' }}"
-                                       class="w-24 rounded-lg border-slate-300 border px-3 py-1.5 text-sm">
+                                <input id="nilai-{{ $team->id }}-{{ $c->id }}" data-komponen type="number" min="0" max="100" step="0.01" name="scores[{{ $team->id }}][{{ $c->id }}]"
+                                       value="{{ old($key, $existing[$team->id][$c->id] ?? '') }}" data-asal="{{ $asalLama[$team->id][$c->id] ?? '' }}"
+                                       @error($key) aria-invalid="true" @enderror
+                                       class="w-24 scroll-mb-24 rounded-lg border px-3 py-1.5 text-sm {{ $errors->has($key) ? 'border-red-500 bg-red-50' : 'border-slate-300' }}">
                             </div>
                         @endforeach
                     </div>
@@ -68,15 +83,20 @@
                         <span x-show="salah" x-cloak role="alert" class="text-red-600">Nilai harus 0–100.</span>
                         <span x-show="! salah && terisi > 0 && terisi < total" x-cloak class="text-amber-700">Komponen kosong dihitung 0.</span>
                     </div>
-                    <div class="mt-4 flex items-center gap-3">
-                        <button class="rounded-lg bg-brand text-white px-4 py-1.5 text-sm hover:bg-brand-dark">{{ $sudahDinilai ? 'Perbarui' : 'Simpan' }} Nilai {{ $stage->code }}</button>
-                        @if($sudahDinilai)<span class="text-xs text-slate-400">Kosongkan kolom lalu simpan untuk menghapus nilai.</span>@endif
-                    </div>
-                </form>
+                </div>
             </div>
         @empty
             <p class="text-slate-400">Belum ada tim.</p>
         @endforelse
-    </div>
+
+        @if($teams->isNotEmpty())
+            {{-- Satu tombol untuk semua tim, selalu terlihat di bawah layar --}}
+            <div class="sticky bottom-0 z-10 -mx-1 rounded-t-xl border border-slate-200 bg-white px-4 py-3 shadow-lg flex flex-wrap items-center gap-x-4 gap-y-2">
+                <button class="rounded-lg bg-brand text-white px-5 py-2 text-sm font-medium hover:bg-brand-dark">Simpan Semua Nilai {{ $stage->code }}</button>
+                <span class="text-sm" role="status" :class="ubah ? 'text-amber-700 font-medium' : 'text-slate-500'" x-text="ubah ? ubah + ' perubahan belum disimpan' : 'Semua nilai sudah tersimpan'"></span>
+                <span class="text-xs text-slate-500">Kosongkan kolom lalu simpan untuk menghapus nilai.</span>
+            </div>
+        @endif
+    </form>
 @endif
 @endsection

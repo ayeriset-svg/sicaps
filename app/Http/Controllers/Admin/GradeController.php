@@ -97,12 +97,15 @@ class GradeController extends Controller
     {
         $data = $request->validate([
             'override_score' => ['nullable', 'numeric', 'min:0', 'max:100'],
-            'override_note' => ['nullable', 'string'],
+            'override_note' => ['nullable', 'string', 'max:500'],
         ]);
 
+        $score = $data['override_score'] ?? null;
         $grade->update([
-            'override_score' => $data['override_score'] ?? null,
-            'override_note' => $data['override_note'] ?? null,
+            'override_score' => $score,
+            // Catatan hanya hilang bila override-nya dihapus atau catatannya memang dikosongkan.
+            'override_note' => $score === null ? null
+                : ($request->has('override_note') ? ($data['override_note'] ?? null) : $grade->override_note),
         ]);
 
         // Huruf indeks mengikuti nilai efektif (override bila ada).

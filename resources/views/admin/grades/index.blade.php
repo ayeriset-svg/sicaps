@@ -48,15 +48,16 @@
                     <td class="px-2 py-3 text-center"><span class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 font-bold text-slate-700">{{ $g->grade_letter }}</span></td>
                     <td class="px-2 py-3">
                         <div class="flex items-center gap-1">
-                            <input form="ovr-{{ $g->id }}" type="number" step="0.1" name="override_score" value="{{ $g->override_score }}" placeholder="—" aria-label="Override nilai {{ $g->student->name }}" class="w-16 rounded border-slate-300 border px-2 py-1">
+                            <input form="ovr-{{ $g->id }}" type="number" min="0" max="100" step="0.01" name="override_score" value="{{ $g->override_score }}" placeholder="—" aria-label="Override nilai {{ $g->student->name }}" class="w-16 rounded border-slate-300 border px-2 py-1">
                             <button form="ovr-{{ $g->id }}" title="Simpan override" class="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50"><x-icon name="save" /></button>
                         </div>
+                        <input form="ovr-{{ $g->id }}" name="override_note" maxlength="500" value="{{ $g->override_note }}" title="{{ $g->override_note }}" placeholder="Alasan" aria-label="Alasan override {{ $g->student->name }}" class="mt-1 w-24 rounded border-slate-300 border px-2 py-1 text-xs">
                     </td>
                 </tr>
             @endforeach
         </tbody>
     </table>
 </div>
-<p class="mt-3 text-xs text-slate-400">Override mengganti nilai akhir tanpa mengubah data mentah. Kosongkan lalu Set untuk menghapus.</p>
+<p class="mt-3 text-xs text-slate-400">Override mengganti nilai akhir tanpa mengubah data mentah. Alasan override terlihat oleh mahasiswa di Nilai Saya. Kosongkan nilainya lalu simpan untuk menghapus override beserta alasannya.</p>
 @endif
 @endsection

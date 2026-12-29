@@ -178,7 +178,7 @@ Route::middleware('auth')->group(function () {
 
         // Assessment stage (bobot, peer open, kriteria) + input nilai
         Route::get('/stages', [AssessmentStageController::class, 'index'])->name('stages.index');
-        Route::put('/stages/{stage}', [AssessmentStageController::class, 'update'])->name('stages.update');
+        Route::put('/stages', [AssessmentStageController::class, 'updateAll'])->name('stages.update-all');
         Route::post('/stages/{stage}/toggle-peer', [AssessmentStageController::class, 'togglePeer'])->name('stages.toggle-peer');
         Route::post('/stages/{stage}/criteria', [AssessmentStageController::class, 'addCriterion'])->name('stages.criteria.add');
         Route::delete('/criteria/{criterion}', [AssessmentStageController::class, 'destroyCriterion'])->name('criteria.destroy');

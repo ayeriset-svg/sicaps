@@ -7,10 +7,37 @@
     <p class="text-slate-500">{{ $ay->label }} · atur bobot tiap assessment, porsi peer 180, buka/tutup peer, dan kriteria rubrik.</p>
 </div>
 
-@php $totalOk = abs($total - 100) < 0.01; @endphp
-<div class="mb-4 rounded-lg px-4 py-3 text-sm {{ $totalOk ? 'bg-green-50 text-green-700 border border-green-200' : 'bg-amber-50 text-amber-700 border border-amber-200' }}">
-    Total bobot assessment: <span class="font-bold">{{ number_format($total,2) }}%</span> @if($totalOk)(seimbang <x-icon name="check-mark" class="ico" />)@else(disarankan 100%)@endif
-</div>
+@php
+    $awal = $stages->map(fn ($s) => [
+        'id' => $s->id, 'code' => $s->code,
+        'bobot' => (string) old("stages.{$s->id}.weight_percentage", $s->weight_percentage),
+        'peer' => (string) old("stages.{$s->id}.peer_weight_percentage", $s->peer_weight_percentage),
+    ])->values();
+@endphp
+<form method="POST" action="{{ route('admin.stages.update-all') }}" class="mb-6 bg-white rounded-2xl shadow-sm border border-rose-100 p-5"
+      x-data="{ tahap: {{ Js::from($awal) }},
+          get total() { return Math.round(this.tahap.reduce((a, t) => a + (Number(t.bobot) || 0), 0) * 100) / 100 },
+          get pas() { return Math.abs(this.total - 100) < 0.01 },
+          poin(t) { return Math.round((Number(t.bobot) || 0) * (Number(t.peer) || 0)) / 100 } }"
+      onsubmit="return confirm('Simpan bobot? Nilai akhir seluruh mahasiswa akan dihitung ulang.')">
+    @csrf @method('PUT')
+    <h2 class="font-semibold text-slate-800 mb-3">Bobot semua assessment</h2>
+    <div class="space-y-4">
+        @foreach($stages as $i => $s)
+            <div class="grid grid-cols-2 sm:grid-cols-[3rem_1fr_8rem_8rem_11rem] gap-3 sm:items-end">
+                <span class="col-span-2 sm:col-span-1 font-semibold text-brand-dark sm:pb-2">{{ $s->code }}</span>
+                <div class="col-span-2 sm:col-span-1"><label for="nama-{{ $s->id }}" class="block text-sm font-medium mb-1">Nama</label><input id="nama-{{ $s->id }}" name="stages[{{ $s->id }}][name]" value="{{ old("stages.{$s->id}.name", $s->name) }}" required maxlength="100" class="w-full rounded-lg border-slate-300 border px-3 py-2 text-sm"></div>
+                <div><label for="bobot-{{ $s->id }}" class="block text-sm font-medium mb-1">Bobot (%)</label><input id="bobot-{{ $s->id }}" type="number" min="0" max="100" step="0.01" required name="stages[{{ $s->id }}][weight_percentage]" x-model="tahap[{{ $i }}].bobot" class="w-full rounded-lg border-slate-300 border px-3 py-2 text-sm"></div>
+                <div><label for="peer-{{ $s->id }}" class="block text-sm font-medium mb-1">Porsi peer (%)</label><input id="peer-{{ $s->id }}" type="number" min="0" max="100" step="0.01" required name="stages[{{ $s->id }}][peer_weight_percentage]" x-model="tahap[{{ $i }}].peer" class="w-full rounded-lg border-slate-300 border px-3 py-2 text-sm"></div>
+                <span class="col-span-2 sm:col-span-1 text-sm text-slate-500 sm:pb-2" x-text="'Peer ' + poin(tahap[{{ $i }}]) + ' dari ' + (Number(tahap[{{ $i }}].bobot) || 0) + ' poin'"></span>
+            </div>
+        @endforeach
+    </div>
+    <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <button class="rounded-lg bg-brand text-white px-4 py-2 text-sm font-medium hover:bg-brand-dark">Simpan Bobot</button>
+        <span role="status" class="text-sm font-medium" :class="pas ? 'text-emerald-700' : 'text-red-600'" x-text="'Total ' + total + '%' + (pas ? '' : ' — harus 100% agar bisa disimpan')"></span>
+    </div>
+</form>
 
 <div class="space-y-6">
     @foreach($stages as $stage)
@@ -27,29 +54,20 @@
                     </button>
                 </form>
             </div>
-            <div class="p-5 grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div>
-                    <form method="POST" action="{{ route('admin.stages.update', $stage) }}" class="space-y-3">
-                        @csrf @method('PUT')
-                        <div><label class="block text-sm font-medium mb-1">Nama Stage</label><input name="name" value="{{ $stage->name }}" class="w-full rounded-lg border-slate-300 border px-3 py-2"></div>
-                        <div class="grid grid-cols-2 gap-3">
-                            <div><label class="block text-sm font-medium mb-1">Bobot (%)</label><input type="number" step="0.01" name="weight_percentage" value="{{ $stage->weight_percentage }}" class="w-full rounded-lg border-slate-300 border px-3 py-2"></div>
-                            <div><label class="block text-sm font-medium mb-1">Porsi Peer (%)</label><input type="number" step="0.01" name="peer_weight_percentage" value="{{ $stage->peer_weight_percentage }}" class="w-full rounded-lg border-slate-300 border px-3 py-2"></div>
-                        </div>
-                        <button class="rounded-lg bg-slate-700 text-white px-4 py-2 text-sm hover:bg-slate-800">Simpan Bobot</button>
-                    </form>
-                </div>
-                <div>
+            <div class="p-5">
+                @php $adaNilai = $stage->criteria->sum('scores_count') > 0; @endphp
+                <div class="max-w-2xl">
                     <p class="text-sm font-medium text-slate-700 mb-2">Kriteria Rubrik</p>
                     <div class="space-y-1 mb-3">
                         @foreach($stage->criteria as $c)
                             <div class="flex items-center justify-between rounded border border-slate-200 px-3 py-1.5 text-sm">
                                 <span>{{ $c->name }}</span>
-                                <form method="POST" action="{{ route('admin.criteria.destroy', $c) }}" onsubmit="return confirm('Hapus kriteria?')">@csrf @method('DELETE')<button title="Hapus kriteria" class="p-1 rounded text-red-500 hover:bg-red-50"><x-icon name="x" class="w-3.5 h-3.5" /></button></form>
+                                @if($c->scores_count)<span class="text-xs text-slate-500" title="Kosongkan nilainya dulu di Input Penilaian untuk menghapus kriteria ini"><x-icon name="lock" class="ico" /> sudah dinilai ({{ $c->scores_count }} tim)</span>@else<form method="POST" action="{{ route('admin.criteria.destroy', $c) }}" onsubmit="return confirm('Hapus kriteria?')">@csrf @method('DELETE')<button title="Hapus kriteria" class="p-1 rounded text-red-500 hover:bg-red-50"><x-icon name="x" class="w-3.5 h-3.5" /></button></form>@endif
                             </div>
                         @endforeach
                     </div>
-                    <form method="POST" action="{{ route('admin.stages.criteria.add', $stage) }}" class="flex gap-2">
+                    @if($adaNilai)<p class="mb-2 text-xs text-amber-700">{{ $stage->code }} sudah mulai dinilai. Kriteria baru dihitung 0 sampai diisi, sehingga nilai semua tim langsung turun.</p>@endif
+                    <form method="POST" action="{{ route('admin.stages.criteria.add', $stage) }}" class="flex gap-2" @if($adaNilai) onsubmit="return confirm('{{ $stage->code }} sudah mulai dinilai. Menambah kriteria akan langsung menurunkan nilai semua tim sampai kriteria ini diisi. Lanjutkan?')" @endif>
                         @csrf
                         <input name="name" required placeholder="Kriteria baru..." class="flex-1 rounded-lg border-slate-300 border px-3 py-2 text-sm">
                         <button class="rounded-lg bg-brand text-white px-3 py-2 text-sm hover:bg-brand-dark">+ Tambah</button>

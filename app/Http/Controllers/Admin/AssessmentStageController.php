@@ -8,6 +8,7 @@ use App\Models\AssessmentCriterion;
 use App\Models\AssessmentStage;
 use App\Services\GradeCalculationService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class AssessmentStageController extends Controller
 {
@@ -16,26 +17,51 @@ class AssessmentStageController extends Controller
         $ay = AcademicYear::active();
         abort_unless($ay, 404, 'Aktifkan tahun ajaran terlebih dahulu.');
 
-        $stages = $ay->stages()->with('criteria')->get();
+        $stages = $ay->stages()->with(['criteria' => fn ($q) => $q->withCount('scores')])->get();
         $total = $stages->sum('weight_percentage');
 
         return view('admin.stages.index', compact('stages', 'ay', 'total'));
     }
 
-    public function update(Request $request, AssessmentStage $stage)
+    /** Simpan bobot semua tahap sekaligus: total wajib 100%, nilai akhir dihitung ulang satu kali. */
+    public function updateAll(Request $request)
     {
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:100'],
-            'weight_percentage' => ['required', 'numeric', 'min:0', 'max:100'],
-            'peer_weight_percentage' => ['required', 'numeric', 'min:0', 'max:100'],
-        ]);
+        $ay = AcademicYear::active();
+        abort_unless($ay, 404);
+        $stages = $ay->stages()->get();
 
-        $stage->update($data);
-        $this->recalculate($stage->academicYear);
+        $rules = [];
+        $labels = [];
+        foreach ($stages as $s) {
+            $rules["stages.{$s->id}.name"] = ['required', 'string', 'max:100'];
+            $rules["stages.{$s->id}.weight_percentage"] = ['required', 'numeric', 'min:0', 'max:100'];
+            $rules["stages.{$s->id}.peer_weight_percentage"] = ['required', 'numeric', 'min:0', 'max:100'];
+            $labels["stages.{$s->id}.name"] = "Nama {$s->code}";
+            $labels["stages.{$s->id}.weight_percentage"] = "Bobot {$s->code}";
+            $labels["stages.{$s->id}.peer_weight_percentage"] = "Porsi peer {$s->code}";
+        }
+        $data = $request->validate($rules, [
+            'required' => ':attribute wajib diisi.',
+            'numeric' => ':attribute harus berupa angka.',
+            'min' => ':attribute harus 0–100.',
+            'stages.*.weight_percentage.max' => ':attribute harus 0–100.',
+            'stages.*.peer_weight_percentage.max' => ':attribute harus 0–100.',
+        ], $labels)['stages'] ?? [];
 
-        return back()->with('success', 'Bobot stage diperbarui & nilai akhir dihitung ulang.');
+        $total = round(array_sum(array_column($data, 'weight_percentage')), 2);
+        if (abs($total - 100) >= 0.01) {
+            return back()->withInput()->withErrors(['total' => "Total bobot harus 100%, sekarang {$total}%. Belum ada yang disimpan."]);
+        }
+
+        DB::transaction(function () use ($stages, $data) {
+            foreach ($stages as $s) {
+                $s->update($data[$s->id]);
+            }
+        });
+        $this->recalculate($ay);
+
+        return back()->with('success', 'Bobot semua assessment disimpan & nilai akhir dihitung ulang.');
     }
-
     /**
      * Buka/tutup peer 180 untuk stage ini.
      */
@@ -60,6 +86,11 @@ class AssessmentStageController extends Controller
 
     public function destroyCriterion(AssessmentCriterion $criterion)
     {
+        // Nilai tim ikut terhapus (cascade) bila kriterianya dihapus, jadi dicegah.
+        if ($scored = $criterion->scores()->count()) {
+            return back()->with('error', "Kriteria \"{$criterion->name}\" tidak dapat dihapus karena sudah dinilai untuk {$scored} tim. Kosongkan nilainya dulu di Input Penilaian.");
+        }
+
         $ay = $criterion->stage?->academicYear;
         $criterion->delete();
         $this->recalculate($ay);
