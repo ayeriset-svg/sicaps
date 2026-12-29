@@ -13,7 +13,9 @@ use App\Models\User;
 
 /**
  * Grading engine (revisi RPS):
- *  - Nilai stage = rubrik kelompok*(1 - peer%) + rerata peer 180 stage*peer%.
+ *  - Nilai stage = rata-rata komponen*(1 - porsi peer) + rerata peer 180*porsi peer.
+ *    A1 = 20/30 + 10/30 ; A2 = 15/30 + 15/30 ; A3 = 25/40 + 15/40.
+ *  - Rerata peer dibagi SELURUH anggota tim; anggota yang tidak menilai dihitung 0.
  *  - NA = Σ (nilai stage × bobot stage).
  *  - Penalti individu berbasis jumlah HARI tidak hadir (pengurangan poin / fail E).
  *  - Grade letter mengikuti skala: NA>85 A; 75<NA<=85 AB; 65<NA<=75 B;
@@ -93,17 +95,12 @@ class GradeCalculationService
         foreach ($stages as $stage) {
             $groupScore = $this->groupRubricScore($stage, $team);
             $scoredCriteria = $this->scoredCriteriaCount($stage, $team);
-            $peerWeight = (float) $stage->peer_weight_percentage / 100;
-            $peerScore = $this->peerAverage($stage, $student, $team);
-            $hasPeer = $peerScore !== null;
+            $peerShare = $stage->peerShare();
+            $peer = $this->peerSummary($stage, $student, $team);
 
-            // Blend hanya bila peer sudah ada nilainya; jika belum, pakai rubrik penuh.
-            $stageScore = $hasPeer
-                ? $groupScore * (1 - $peerWeight) + $peerScore * $peerWeight
-                : $groupScore;
-            $stageScore = round($stageScore, 2);
-
-            $weighted = round($stageScore * (float) $stage->weight_percentage / 100, 2);
+            // Pembulatan hanya di akhir (NA) & untuk tampilan, agar tidak menumpuk.
+            $stageScore = $groupScore * (1 - $peerShare) + $peer['score'] * $peerShare;
+            $weighted = $stageScore * (float) $stage->weight_percentage / 100;
             $na += $weighted;
 
             $breakdown[] = [
@@ -112,9 +109,12 @@ class GradeCalculationService
                 'weight' => (float) $stage->weight_percentage,
                 'group_score' => round($groupScore, 2),
                 'peer_weight' => (float) $stage->peer_weight_percentage,
-                'peer_score' => $hasPeer ? round($peerScore, 2) : null,
-                'stage_score' => $stageScore,
-                'weighted' => $weighted,
+                'peer_score' => round($peer['score'], 2),
+                // Jumlah anggota yang sudah menilai vs seharusnya (penanda "peer belum lengkap").
+                'peer_raters' => $peer['raters'],
+                'peer_expected' => $peer['expected'],
+                'stage_score' => round($stageScore, 2),
+                'weighted' => round($weighted, 2),
                 // Penanda "belum dinilai" untuk tampilan (kriteria kosong dihitung 0).
                 'scored_criteria' => $scoredCriteria,
                 'total_criteria' => $stage->criteria->count(),
@@ -130,7 +130,8 @@ class GradeCalculationService
 
         foreach ($rules as $rule) {
             if ($rule->matches($absentDays)) {
-                $penaltyLevel = $rule->label;
+                // Kolom penalty_level hanya 30 karakter; label panjang dipotong agar simpan nilai tidak gagal.
+                $penaltyLevel = $rule->label === null ? null : mb_substr($rule->label, 0, 30);
                 if ($rule->penalty_type === 'fail') {
                     $forceFail = true;
                 } elseif ($rule->penalty_type === 'points_deduction') {
@@ -198,25 +199,29 @@ class GradeCalculationService
         }
 
         // Rata-rata terhadap seluruh kriteria (kriteria tanpa nilai dihitung 0).
-        return round($scores->sum() / $criterionIds->count(), 2);
+        return $scores->sum() / $criterionIds->count();
     }
 
     /**
-     * Rerata final_peer_score yang diterima mahasiswa pada stage tsb.
-     * Null jika belum ada penilaian peer.
+     * Rerata peer yang diterima mahasiswa pada stage tsb: jumlah nilai dibagi SELURUH
+     * anggota tim saat ini (termasuk diri sendiri & yang tidak menilai = 0).
+     *
+     * @return array{score: float, raters: int, expected: int}
      */
-    public function peerAverage(AssessmentStage $stage, User $student, ?Team $team): ?float
+    public function peerSummary(AssessmentStage $stage, User $student, ?Team $team): array
     {
-        if (! $team) {
-            return null;
+        $expected = $team ? $team->members()->count() : 0;
+        if ($expected === 0) {
+            return ['score' => 0.0, 'raters' => 0, 'expected' => 0];
         }
 
-        $avg = PeerEvaluation::where('stage_id', $stage->id)
+        $scores = PeerEvaluation::where('stage_id', $stage->id)
             ->where('team_id', $team->id)
             ->where('evaluatee_id', $student->id)
-            ->avg('final_peer_score');
+            ->betweenCurrentMembers()
+            ->pluck('final_peer_score');
 
-        return $avg === null ? null : round((float) $avg, 2);
+        return ['score' => $scores->sum() / $expected, 'raters' => $scores->count(), 'expected' => $expected];
     }
 
     /**

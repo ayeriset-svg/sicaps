@@ -35,11 +35,12 @@ class PeerResultController extends Controller
         $notDoneCount = 0;   // total penilai yang belum selesai mengisi (stage terpilih)
         if ($stage && $teams->isNotEmpty()) {
             // Dua query agregat untuk seluruh tim (bukan 3 query per mahasiswa).
-            $base = PeerEvaluation::where('stage_id', $stage->id)->whereIn('team_id', $teams->pluck('id'));
+            $base = PeerEvaluation::where('stage_id', $stage->id)->whereIn('team_id', $teams->pluck('id'))
+                ->betweenCurrentMembers();
 
-            // Nilai yang DITERIMA tiap mahasiswa: [team_id][evaluatee_id] => {avg, received}
+            // Nilai yang DITERIMA tiap mahasiswa: [team_id][evaluatee_id] => {total, received}
             $received = (clone $base)
-                ->selectRaw('team_id, evaluatee_id, AVG(final_peer_score) AS avg_score, COUNT(*) AS received')
+                ->selectRaw('team_id, evaluatee_id, SUM(final_peer_score) AS total_score, COUNT(*) AS received')
                 ->groupBy('team_id', 'evaluatee_id')->get()
                 ->groupBy('team_id')->map(fn ($rows) => $rows->keyBy('evaluatee_id'));
 
@@ -57,8 +58,10 @@ class PeerResultController extends Controller
                     $row = $received[$team->id][$student->id] ?? null;
                     $results[$team->id][] = [
                         'student' => $student,
-                        'avg' => $row && $row->avg_score !== null ? round((float) $row->avg_score, 2) : null,
+                        // Dibagi seluruh anggota tim; yang tidak menilai dihitung 0 (sama dengan perhitungan nilai).
+                        'avg' => round((float) ($row->total_score ?? 0) / $expected, 2),
                         'received' => (int) ($row->received ?? 0),
+                        'expected' => $expected,
                     ];
 
                     $submitted = (int) ($given[$team->id][$student->id]->submitted ?? 0);

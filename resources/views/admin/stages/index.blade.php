@@ -18,7 +18,7 @@
             <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between flex-wrap gap-3">
                 <div>
                     <h2 class="font-semibold text-slate-800">{{ $stage->code }} — {{ $stage->name }}</h2>
-                    <p class="text-xs text-slate-400">Bobot {{ number_format($stage->weight_percentage,0) }}% · Peer {{ number_format($stage->peer_weight_percentage,0) }}%</p>
+                    <p class="text-xs text-slate-400">Bobot {{ number_format($stage->weight_percentage,0) }}% · Peer {{ rtrim(rtrim(number_format($stage->peer_weight_percentage,2),'0'),'.') }}% ({{ rtrim(rtrim(number_format($stage->peerPoints(),2),'0'),'.') }} dari {{ rtrim(rtrim(number_format($stage->weight_percentage,2),'0'),'.') }} poin)</p>
                 </div>
                 <form method="POST" action="{{ route('admin.stages.toggle-peer', $stage) }}">
                     @csrf

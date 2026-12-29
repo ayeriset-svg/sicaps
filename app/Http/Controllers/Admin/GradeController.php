@@ -38,7 +38,7 @@ class GradeController extends Controller
 
         $header = array_merge(
             ['NIM', 'Nama', 'Kelas'],
-            $stages->pluck('code')->all(),
+            $stages->flatMap(fn ($s) => ["{$s->code} Komponen", "{$s->code} Peer", "{$s->code} Akhir"])->all(),
             ['NA', 'Hari Alpa', 'Penalti', 'Nilai Akhir', 'Indeks']
         );
 
@@ -47,7 +47,9 @@ class GradeController extends Controller
             $bd = collect($g->breakdown_json ?? [])->keyBy('code');
             $row = [$g->student->identity_number, $g->student->name, $g->student->class_name ?? ''];
             foreach ($stages as $s) {
-                $row[] = isset($bd[$s->code]) ? number_format((float) $bd[$s->code]['stage_score'], 2) : '';
+                foreach (['group_score', 'peer_score', 'stage_score'] as $part) {
+                    $row[] = isset($bd[$s->code][$part]) ? number_format((float) $bd[$s->code][$part], 2) : '';
+                }
             }
             $row[] = number_format((float) $g->raw_score, 2);
             $row[] = (string) $g->absent_days;

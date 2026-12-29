@@ -6,7 +6,9 @@
     $breakdown = collect($grade->breakdown_json ?? []);
     // Tahap dianggap "belum dinilai" bila belum ada satu pun kriteria yang diberi nilai.
     $unscored = $breakdown->filter(fn ($b) => array_key_exists('scored_criteria', $b) && (int) $b['scored_criteria'] === 0);
-    $isProvisional = $unscored->isNotEmpty();
+    // Peer belum lengkap: masih ada anggota tim yang belum menilai (dihitung 0).
+    $peerMissing = $breakdown->filter(fn ($b) => ($b['peer_raters'] ?? 0) < ($b['peer_expected'] ?? 0));
+    $isProvisional = $unscored->isNotEmpty() || $peerMissing->isNotEmpty();
     $hasOverride = $grade->override_score !== null;
 @endphp
 
@@ -18,7 +20,8 @@
 @if($isProvisional)
     <div class="mb-6 rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900">
         <p class="font-semibold">ℹ️ Nilai sementara</p>
-        <p class="mt-0.5">Tahap {{ $unscored->pluck('code')->join(', ') }} belum dinilai dan untuk sementara dihitung 0. Nilai &amp; indeks akan berubah setelah seluruh assessment dinilai koordinator.</p>
+        @if($unscored->isNotEmpty())<p class="mt-0.5">Tahap {{ $unscored->pluck('code')->join(', ') }} belum dinilai dan untuk sementara dihitung 0. Nilai &amp; indeks akan berubah setelah seluruh assessment dinilai koordinator.</p>@endif
+        @if($peerMissing->isNotEmpty())<p class="mt-0.5">Peer 180° tahap {{ $peerMissing->pluck('code')->join(', ') }} belum diisi lengkap oleh anggota tim. Yang belum menilai dihitung 0.</p>@endif
     </div>
 @endif
 
@@ -33,9 +36,10 @@
     <div class="lg:col-span-2 space-y-6">
         <div class="bg-white rounded-2xl shadow-sm border border-rose-100">
             <div class="px-5 py-4 border-b border-slate-100"><h2 class="font-semibold text-slate-800">Rincian per Tahap Assessment</h2></div>
+            <div class="overflow-x-auto">
             <table class="min-w-full text-sm">
                 <thead class="bg-slate-50 text-slate-500 text-left">
-                    <tr><th class="px-5 py-2 font-medium">Tahap</th><th class="px-5 py-2 font-medium text-right">Rubrik Klp</th><th class="px-5 py-2 font-medium text-right">Peer</th><th class="px-5 py-2 font-medium text-right">Nilai</th><th class="px-5 py-2 font-medium text-right">Bobot</th><th class="px-5 py-2 font-medium text-right">Kontribusi</th></tr>
+                    <tr><th class="px-5 py-2 font-medium">Tahap</th><th class="px-5 py-2 font-medium text-right">Komponen</th><th class="px-5 py-2 font-medium text-right">Peer</th><th class="px-5 py-2 font-medium text-right">Nilai</th><th class="px-5 py-2 font-medium text-right">Bobot</th><th class="px-5 py-2 font-medium text-right">Kontribusi</th></tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                     @foreach($breakdown as $b)
@@ -46,8 +50,8 @@
                                 @elseif(isset($b['scored_criteria'], $b['total_criteria']) && $b['scored_criteria'] < $b['total_criteria'])<span class="ml-1 text-[11px] rounded bg-amber-50 text-amber-700 px-1.5 py-0.5">{{ $b['scored_criteria'] }}/{{ $b['total_criteria'] }} kriteria</span>@endif
                             </td>
                             <td class="px-5 py-2 text-right">{{ $notYet ? '—' : number_format($b['group_score'],1) }}</td>
-                            <td class="px-5 py-2 text-right text-slate-500">{{ $b['peer_score'] !== null ? number_format($b['peer_score'],1) : '—' }}</td>
-                            <td class="px-5 py-2 text-right">{{ $notYet ? '—' : number_format($b['stage_score'],1) }}</td>
+                            <td class="px-5 py-2 text-right text-slate-500">{{ $b['peer_score'] !== null ? number_format($b['peer_score'],1) : '—' }}@if(($b['peer_raters'] ?? 0) < ($b['peer_expected'] ?? 0))<span class="block text-[11px] text-amber-700">{{ $b['peer_raters'] }}/{{ $b['peer_expected'] }} menilai</span>@endif</td>
+                            <td class="px-5 py-2 text-right">{{ $notYet && ! $b['stage_score'] ? '—' : number_format($b['stage_score'],1) }}</td>
                             <td class="px-5 py-2 text-right text-slate-500">{{ number_format($b['weight'],0) }}%</td>
                             <td class="px-5 py-2 text-right font-medium">{{ number_format($b['weighted'],2) }}</td>
                         </tr>
@@ -57,7 +61,8 @@
                     <tr><td colspan="5" class="px-5 py-2 text-right font-semibold">NA (sebelum penalti)</td><td class="px-5 py-2 text-right font-bold">{{ number_format($grade->raw_score,2) }}</td></tr>
                 </tfoot>
             </table>
-            <p class="px-5 py-3 border-t border-slate-100 text-xs text-slate-400">Nilai tahap = rubrik kelompok × (100% − bobot peer) + rata-rata peer × bobot peer. Bila belum ada penilaian peer, dipakai rubrik penuh.</p>
+            </div>
+            <p class="px-5 py-3 border-t border-slate-100 text-xs text-slate-400">Nilai tahap = rata-rata komponen × (100% − porsi peer) + rata-rata peer × porsi peer. Porsi peer: @foreach($breakdown as $b){{ $b['code'] }} {{ rtrim(rtrim(number_format($b['peer_weight'],2),'0'),'.') }}%{{ $loop->last ? '' : ', ' }}@endforeach. Rata-rata peer dibagi seluruh anggota tim; yang tidak menilai dihitung 0.</p>
             @if($grade->penalty_level)
                 <div class="px-5 py-3 border-t border-slate-100 text-sm text-red-600">Penalti kehadiran: {{ $grade->penalty_level }}</div>
             @endif

@@ -103,6 +103,7 @@ class TeamController extends Controller
         $name = $member->student?->name;
         $member->delete();
         $grades->forgetStudents([$member->student_id], $team->academic_year_id);
+        $grades->recalculateTeam($team); // pembagi peer (jumlah anggota) berubah
 
         return back()->with('success', "{$name} dikeluarkan dari tim {$team->team_name}.");
     }

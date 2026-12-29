@@ -4,7 +4,7 @@
 @section('content')
 <div class="mb-6">
     <h1 class="text-2xl font-bold text-brand-dark">Hasil Peer Evaluation 180°</h1>
-    <p class="text-slate-500">Rerata nilai peer per mahasiswa untuk tiap tahap.</p>
+    <p class="text-slate-500">Rerata nilai peer per mahasiswa untuk tiap tahap = jumlah nilai masuk ÷ seluruh anggota tim. Anggota yang tidak menilai dihitung 0.</p>
 </div>
 
 <form method="GET" class="mb-5 flex flex-wrap gap-2 text-sm">
@@ -67,8 +67,8 @@
                         @foreach($results[$team->id] ?? [] as $r)
                             <tr>
                                 <td class="px-5 py-2">{{ $r['student']->name }}</td>
-                                <td class="px-5 py-2 text-center text-slate-500">{{ $r['received'] }}</td>
-                                <td class="px-5 py-2 text-right font-semibold">{{ $r['avg'] !== null ? number_format($r['avg'],2) : '—' }}</td>
+                                <td class="px-5 py-2 text-center {{ $r['received'] < $r['expected'] ? 'text-amber-700 font-medium' : 'text-slate-500' }}">{{ $r['received'] }}/{{ $r['expected'] }}</td>
+                                <td class="px-5 py-2 text-right font-semibold">{{ number_format($r['avg'],2) }}</td>
                             </tr>
                         @endforeach
                     </tbody>

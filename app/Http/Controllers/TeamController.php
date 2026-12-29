@@ -88,7 +88,7 @@ class TeamController extends Controller
         return back()->with('success', 'Data tim diperbarui.');
     }
 
-    public function addMember(Request $request, Team $team)
+    public function addMember(Request $request, Team $team, GradeCalculationService $grades)
     {
         $this->authorizeLeader($team);
         if ($team->isMembershipLocked()) {
@@ -114,6 +114,7 @@ class TeamController extends Controller
         if ($error = $team->enrollStudent($candidate->id, $data['assigned_role'])) {
             return back()->with('error', $error);
         }
+        $grades->recalculateTeam($team); // pembagi peer (jumlah anggota) berubah
 
         return back()->with('success', 'Anggota ditambahkan.');
     }
@@ -129,6 +130,7 @@ class TeamController extends Controller
         $member->delete();
         // Nilai hasil hitung dari tim ini tidak lagi berlaku bagi mahasiswa yang dikeluarkan.
         $grades->forgetStudents([$member->student_id], $team->academic_year_id);
+        $grades->recalculateTeam($team);
 
         return back()->with('success', 'Anggota dihapus dari tim.');
     }
@@ -150,6 +152,7 @@ class TeamController extends Controller
 
         $member->delete();
         $grades->forgetStudents([$member->student_id], $team->academic_year_id);
+        $grades->recalculateTeam($team);
 
         return redirect()->route('team.index')->with('success', "Anda sudah keluar dari tim {$team->team_name}. Silakan buat tim baru atau minta ketua tim lain menambahkan Anda.");
     }

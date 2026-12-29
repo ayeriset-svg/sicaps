@@ -19,6 +19,24 @@ class AssessmentStage extends Model
         'peer_open' => 'boolean',
     ];
 
+    /**
+     * Porsi peer di dalam nilai tahap (0–1). Dihitung dari POIN (mis. 10 dari 30)
+     * agar 33,33% yang tersimpan 2 desimal tetap berarti tepat 10/30.
+     */
+    public function peerShare(): float
+    {
+        $weight = (float) $this->weight_percentage;
+        $percent = (float) $this->peer_weight_percentage;
+
+        return $weight > 0 ? $this->peerPoints() / $weight : $percent / 100;
+    }
+
+    /** Poin peer di dalam bobot tahap, mis. 10 dari 30. */
+    public function peerPoints(): float
+    {
+        return round((float) $this->weight_percentage * (float) $this->peer_weight_percentage / 100, 2);
+    }
+
     public function academicYear(): BelongsTo
     {
         return $this->belongsTo(AcademicYear::class);
