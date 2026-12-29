@@ -62,7 +62,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
-        [x-cloak]{display:none}
+        /* !important wajib: tanpa ini kalah oleh class Tailwind (mis. .flex) & modal tampil saat halaman dimuat */
+        [x-cloak]{display:none !important}
         body{font-family:'Inter',ui-sans-serif,system-ui,sans-serif;font-feature-settings:'cv11','ss01'}
         /* Angka rata lebar di tabel agar kolom nilai/presensi tersusun lurus */
         table{font-variant-numeric:tabular-nums}
