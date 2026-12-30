@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'SIM-CAPSTONE')</title>
+    <x-favicon />
     {{-- Library di-host sendiri dengan versi terkunci (lihat public/vendor). --}}
     <script src="{{ asset('vendor/tailwindcss-3.4.17.js') }}"></script>
     <script src="{{ asset('vendor/alpinejs-3.17.5.min.js') }}" defer></script>
@@ -94,7 +95,7 @@
         class="fixed inset-y-0 left-0 z-40 w-64 bg-gradient-to-b from-brand-dark to-brand-night text-white flex flex-col transition-transform duration-200 lg:translate-x-0"
         :class="sidebar ? 'translate-x-0' : '-translate-x-full'">
         <div class="h-16 flex items-center px-6 border-b border-white/10">
-            <a href="{{ route('dashboard') }}" class="font-extrabold text-lg tracking-tight">SIM-CAPSTONE</a>
+            <a href="{{ route('dashboard') }}" class="flex items-center gap-2.5 font-extrabold text-lg tracking-tight"><x-logo class="w-8 h-8" />SIM-CAPSTONE</a>
         </div>
         <div class="flex-1 overflow-y-auto sidebar-scroll py-4">
             @php $u = auth()->user(); @endphp

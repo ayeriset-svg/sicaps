@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Masuk — SIM-CAPSTONE</title>
+    <x-favicon />
     <script src="{{ asset('vendor/tailwindcss-3.4.17.js') }}"></script>
     <script>
         tailwind.config = { theme: { extend: { colors: {
@@ -21,6 +22,7 @@
 
     <div class="w-full max-w-md relative">
         <div class="text-center text-white mb-6">
+            <x-logo class="w-16 h-16 mx-auto mb-3" />
             <h1 class="text-3xl font-extrabold tracking-tight">SIM-CAPSTONE</h1>
             <p class="text-pink-100/80 text-sm mt-1">Sistem Informasi Manajemen Capstone Project</p>
             <p class="text-pink-100/80 text-xs mt-1">D3 Sistem Informasi Akuntansi</p>

@@ -3,6 +3,7 @@
 <head>
     <meta charset="utf-8">
     <title>{{ $module->code }} — {{ $module->title }}</title>
+    <x-favicon />
     <style>
         /* Cetak: tiap .page = satu lembar A4 (margin via padding), @page margin:0 agar browser
            tidak menambah header/footer sendiri (tanpa tanggal/URL). Nomor halaman ditaruh sendiri

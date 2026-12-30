@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Aktivasi Akun — SIM-CAPSTONE</title>
+    <x-favicon />
     <script src="{{ asset('vendor/tailwindcss-3.4.17.js') }}"></script>
     <script>
         tailwind.config = { theme: { extend: { colors: {
@@ -21,6 +22,7 @@
 
     <div class="w-full max-w-md relative">
         <div class="text-center text-white mb-6">
+            <x-logo class="w-14 h-14 mx-auto mb-3" />
             <h1 class="text-2xl font-extrabold tracking-tight">Aktivasi Akun</h1>
             <p class="text-pink-100/80 text-sm mt-1">Buat kata sandi baru untuk mengamankan akun Anda.</p>
         </div>
