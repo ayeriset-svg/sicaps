@@ -35,7 +35,7 @@ class AssessmentStageController extends Controller
         foreach ($stages as $s) {
             $rules["stages.{$s->id}.name"] = ['required', 'string', 'max:100'];
             $rules["stages.{$s->id}.weight_percentage"] = ['required', 'numeric', 'min:0', 'max:100'];
-            $rules["stages.{$s->id}.peer_weight_percentage"] = ['required', 'numeric', 'min:0', 'max:100'];
+            $rules["stages.{$s->id}.peer_weight_percentage"] = ['required', 'numeric', 'min:0', "lte:stages.{$s->id}.weight_percentage"];
             $labels["stages.{$s->id}.name"] = "Nama {$s->code}";
             $labels["stages.{$s->id}.weight_percentage"] = "Bobot {$s->code}";
             $labels["stages.{$s->id}.peer_weight_percentage"] = "Porsi peer {$s->code}";
@@ -45,7 +45,7 @@ class AssessmentStageController extends Controller
             'numeric' => ':attribute harus berupa angka.',
             'min' => ':attribute harus 0–100.',
             'stages.*.weight_percentage.max' => ':attribute harus 0–100.',
-            'stages.*.peer_weight_percentage.max' => ':attribute harus 0–100.',
+            'stages.*.peer_weight_percentage.lte' => ':attribute tidak boleh lebih besar dari bobotnya.',
         ], $labels)['stages'] ?? [];
 
         $total = round(array_sum(array_column($data, 'weight_percentage')), 2);

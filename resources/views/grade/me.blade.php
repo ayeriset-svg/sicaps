@@ -62,7 +62,7 @@
                 </tfoot>
             </table>
             </div>
-            <p class="px-5 py-3 border-t border-slate-100 text-xs text-slate-400">Nilai tahap = rata-rata komponen × (100% − porsi peer) + rata-rata peer × porsi peer. Porsi peer: @foreach($breakdown as $b){{ $b['code'] }} {{ rtrim(rtrim(number_format($b['peer_weight'],2),'0'),'.') }}%{{ $loop->last ? '' : ', ' }}@endforeach. Rata-rata peer dibagi seluruh anggota tim; yang tidak menilai dihitung 0.</p>
+            <p class="px-5 py-3 border-t border-slate-100 text-xs text-slate-400">Nilai tahap: @foreach($stages as $s){{ $s->code }} = komponen × {{ $s->componentPoints() }}/{{ (float) $s->weight_percentage }} + peer × {{ $s->peerPoints() }}/{{ (float) $s->weight_percentage }}{{ $loop->last ? '' : '; ' }}@endforeach. Rata-rata peer dibagi seluruh anggota tim; yang tidak menilai dihitung 0.</p>
             @if($grade->penalty_level)
                 <div class="px-5 py-3 border-t border-slate-100 text-sm text-red-600">Penalti kehadiran: {{ $grade->penalty_level }}</div>
             @endif

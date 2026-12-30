@@ -108,7 +108,7 @@ class GradeCalculationService
                 'name' => $stage->name,
                 'weight' => (float) $stage->weight_percentage,
                 'group_score' => round($groupScore, 2),
-                'peer_weight' => (float) $stage->peer_weight_percentage,
+                'peer_weight' => $stage->peerPoints(), // poin, mis. 10 dari 30
                 'peer_score' => round($peer['score'], 2),
                 // Jumlah anggota yang sudah menilai vs seharusnya (penanda "peer belum lengkap").
                 'peer_raters' => $peer['raters'],

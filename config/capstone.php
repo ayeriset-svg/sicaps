@@ -345,19 +345,20 @@ return [
     |--------------------------------------------------------------------------
     | Tiap stage: bobot terhadap nilai akhir, porsi peer 180 di dalam stage,
     | serta status buka/tutup peer. Nilai stage = rata-rata komponen*(1-peer) + rerata peer*peer.
-    | Porsi peer: A1 = 10/30 (33,33%), A2 = 15/30 (50%), A3 = 15/40 (37,5%).
+    | peer_weight = POIN terhadap total 100, bukan persen dari bobot stage:
+    | A1 = 10 dari 30, A2 = 15 dari 30, A3 = 15 dari 40.
     */
     'default_stages' => [
         [
-            'code' => 'A1', 'name' => 'Assessment 1 (Development Plan)', 'weight' => 30.00, 'peer_weight' => 33.33, 'order' => 1,
+            'code' => 'A1', 'name' => 'Assessment 1 (Development Plan)', 'weight' => 30.00, 'peer_weight' => 10.00, 'order' => 1,
             'criteria' => ['Ruang lingkup', 'Fitur', 'Fitur AI', 'Proses bisnis', 'Luaran sistem', 'Metode pengembangan', 'Pembagian jobdesc', 'Timeline', 'Penguasaan'],
         ],
         [
-            'code' => 'A2', 'name' => 'Assessment 2 (Video Prototipe)', 'weight' => 30.00, 'peer_weight' => 50.00, 'order' => 2,
+            'code' => 'A2', 'name' => 'Assessment 2 (Video Prototipe)', 'weight' => 30.00, 'peer_weight' => 15.00, 'order' => 2,
             'criteria' => ['Logo', 'Identitas sistem', 'Fitur', 'Kreatifitas'],
         ],
         [
-            'code' => 'A3', 'name' => 'Assessment 3 (Expo Final)', 'weight' => 40.00, 'peer_weight' => 37.50, 'order' => 3,
+            'code' => 'A3', 'name' => 'Assessment 3 (Expo Final)', 'weight' => 40.00, 'peer_weight' => 15.00, 'order' => 3,
             'criteria' => ['Performansi pada expo', 'Jumlah votes'],
         ],
     ],

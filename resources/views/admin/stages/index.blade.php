@@ -18,18 +18,19 @@
       x-data="{ tahap: {{ Js::from($awal) }},
           get total() { return Math.round(this.tahap.reduce((a, t) => a + (Number(t.bobot) || 0), 0) * 100) / 100 },
           get pas() { return Math.abs(this.total - 100) < 0.01 },
-          poin(t) { return Math.round((Number(t.bobot) || 0) * (Number(t.peer) || 0)) / 100 } }"
+          lebih(t) { return (Number(t.peer) || 0) > (Number(t.bobot) || 0) } }"
       onsubmit="return confirm('Simpan bobot? Nilai akhir seluruh mahasiswa akan dihitung ulang.')">
     @csrf @method('PUT')
-    <h2 class="font-semibold text-slate-800 mb-3">Bobot semua assessment</h2>
+    <h2 class="font-semibold text-slate-800">Bobot semua assessment</h2>
+    <p class="mb-3 text-sm text-slate-500">Bobot dan porsi peer sama-sama dihitung dari total nilai akhir (100). Contoh: bobot 30 dan porsi peer 10 berarti komponen 20 poin + peer 10 poin.</p>
     <div class="space-y-4">
         @foreach($stages as $i => $s)
             <div class="grid grid-cols-2 sm:grid-cols-[3rem_1fr_8rem_8rem_11rem] gap-3 sm:items-end">
                 <span class="col-span-2 sm:col-span-1 font-semibold text-brand-dark sm:pb-2">{{ $s->code }}</span>
                 <div class="col-span-2 sm:col-span-1"><label for="nama-{{ $s->id }}" class="block text-sm font-medium mb-1">Nama</label><input id="nama-{{ $s->id }}" name="stages[{{ $s->id }}][name]" value="{{ old("stages.{$s->id}.name", $s->name) }}" required maxlength="100" class="w-full rounded-lg border-slate-300 border px-3 py-2 text-sm"></div>
                 <div><label for="bobot-{{ $s->id }}" class="block text-sm font-medium mb-1">Bobot (%)</label><input id="bobot-{{ $s->id }}" type="number" min="0" max="100" step="0.01" required name="stages[{{ $s->id }}][weight_percentage]" x-model="tahap[{{ $i }}].bobot" class="w-full rounded-lg border-slate-300 border px-3 py-2 text-sm"></div>
-                <div><label for="peer-{{ $s->id }}" class="block text-sm font-medium mb-1">Porsi peer (%)</label><input id="peer-{{ $s->id }}" type="number" min="0" max="100" step="0.01" required name="stages[{{ $s->id }}][peer_weight_percentage]" x-model="tahap[{{ $i }}].peer" class="w-full rounded-lg border-slate-300 border px-3 py-2 text-sm"></div>
-                <span class="col-span-2 sm:col-span-1 text-sm text-slate-500 sm:pb-2" x-text="'Peer ' + poin(tahap[{{ $i }}]) + ' dari ' + (Number(tahap[{{ $i }}].bobot) || 0) + ' poin'"></span>
+                <div><label for="peer-{{ $s->id }}" class="block text-sm font-medium mb-1">Porsi peer (%)</label><input id="peer-{{ $s->id }}" type="number" min="0" max="100" :max="tahap[{{ $i }}].bobot" step="0.01" required name="stages[{{ $s->id }}][peer_weight_percentage]" x-model="tahap[{{ $i }}].peer" class="w-full rounded-lg border-slate-300 border px-3 py-2 text-sm"></div>
+                <span class="col-span-2 sm:col-span-1 text-sm sm:pb-2" :class="lebih(tahap[{{ $i }}]) ? 'text-red-600 font-medium' : 'text-slate-500'" x-text="lebih(tahap[{{ $i }}]) ? 'Peer melebihi bobot' : 'Peer ' + (Number(tahap[{{ $i }}].peer) || 0) + ' dari ' + (Number(tahap[{{ $i }}].bobot) || 0) + ' poin'"></span>
             </div>
         @endforeach
     </div>
@@ -45,7 +46,7 @@
             <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between flex-wrap gap-3">
                 <div>
                     <h2 class="font-semibold text-slate-800">{{ $stage->code }} — {{ $stage->name }}</h2>
-                    <p class="text-xs text-slate-400">Bobot {{ number_format($stage->weight_percentage,0) }}% · Peer {{ rtrim(rtrim(number_format($stage->peer_weight_percentage,2),'0'),'.') }}% ({{ rtrim(rtrim(number_format($stage->peerPoints(),2),'0'),'.') }} dari {{ rtrim(rtrim(number_format($stage->weight_percentage,2),'0'),'.') }} poin)</p>
+                    <p class="text-xs text-slate-400">Bobot {{ (float) $stage->weight_percentage }}% · Komponen {{ $stage->componentPoints() }} poin · Peer {{ $stage->peerPoints() }} poin</p>
                 </div>
                 <form method="POST" action="{{ route('admin.stages.toggle-peer', $stage) }}">
                     @csrf

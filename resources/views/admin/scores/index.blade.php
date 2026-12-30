@@ -79,7 +79,7 @@
                     <div class="mt-4 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm flex flex-wrap items-center gap-x-6 gap-y-1">
                         <span class="text-slate-600">Rata-rata komponen: <strong class="text-base text-slate-800" x-text="salah ? '—' : rata.toFixed(2)">—</strong></span>
                         <span class="text-slate-600">Terisi: <strong x-text="terisi + '/' + total" :class="terisi < total ? 'text-amber-700' : 'text-slate-800'"></strong></span>
-                        <span class="text-slate-600">Sumbangan ke nilai {{ $stage->code }} (porsi {{ number_format((1 - $stage->peerShare()) * 100, 2) }}%): <strong class="text-slate-800" x-text="salah ? '—' : (rata * {{ round(1 - $stage->peerShare(), 6) }}).toFixed(2)">—</strong></span>
+                        <span class="text-slate-600">Sumbangan ke nilai {{ $stage->code }} (× {{ $stage->componentPoints() }}/{{ (float) $stage->weight_percentage }}): <strong class="text-slate-800" x-text="salah ? '—' : (rata * {{ round(1 - $stage->peerShare(), 6) }}).toFixed(2)">—</strong></span>
                         <span x-show="salah" x-cloak role="alert" class="text-red-600">Nilai harus 0–100.</span>
                         <span x-show="! salah && terisi > 0 && terisi < total" x-cloak class="text-amber-700">Komponen kosong dihitung 0.</span>
                     </div>
